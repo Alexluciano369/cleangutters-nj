@@ -59,6 +59,10 @@ const client = `(function () {
       if (!name || !phone) { status(form, 'Please enter your name and phone number.'); return; }
       if (!form._leadKey) form._leadKey = 'lead-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
       var payload = {idempotency_key:form._leadKey, name:name, phone:phone, service:String(data.service || form.dataset.service || ''), page_url:location.origin + location.pathname, source:TEST ? 'ryze-delivery-test-not-a-customer' : form.dataset.source || form.id || 'estimate-form'};
+      function optionalText(value) { return String(value || '').trim(); }
+      function queryValue(key) { try { return new URLSearchParams(location.search).get(key) || ''; } catch (_) { return ''; } }
+      var extras = {zip:optionalText(data.zip), stories:optionalText(data.stories), gclid:optionalText(data.gclid || queryValue('gclid')), gbraid:optionalText(data.gbraid || queryValue('gbraid')), wbraid:optionalText(data.wbraid || queryValue('wbraid'))};
+      Object.keys(extras).forEach(function (key) { if (extras[key]) payload[key] = extras[key]; });
       var original = button.textContent;
       form.dataset.sending = 'true'; button.disabled = true; button.textContent = 'Sending...'; status(form, '');
       var controller = new AbortController();
