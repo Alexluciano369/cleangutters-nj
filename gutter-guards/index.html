@@ -195,11 +195,12 @@
           <p class="form-sub">Name and phone are all Alex needs to start. He usually responds within 2 business hours.</p>
           <form id="leadForm" data-service="gutter-protection" data-source="gutter-guards-landing">
             <input type="hidden" id="service" name="service" value="gutter-protection">
+            <input type="hidden" id="gclid" name="gclid" value="">
+            <input type="hidden" id="gbraid" name="gbraid" value="">
+            <input type="hidden" id="wbraid" name="wbraid" value="">
             <div class="form-grid">
               <div class="field"><label for="name">Name *</label><input id="name" name="name" autocomplete="name" required placeholder="Your name"></div>
               <div class="field"><label for="phone">Phone *</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(856) 555-0123"></div>
-              <div class="field"><label for="zip">ZIP code *</label><input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" required pattern="[0-9]{5}" maxlength="5" placeholder="08002"></div>
-              <div class="field"><label for="stories">How many stories?</label><select id="stories" name="stories"><option value="">Select one</option><option value="1">1</option><option value="2">2</option><option value="3+">3+</option></select></div>
             </div>
             <button class="button" type="submit">Request my free estimate</button>
             <p class="fine">No spam · No obligation · Local Cherry Hill owner</p>
@@ -376,6 +377,16 @@
   </footer>
   <a class="sticky-call" href="tel:8568746640">Call Alex: (856) 874-6640</a>
 
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      ['gclid', 'gbraid', 'wbraid'].forEach(function (key) {
+        var value = params.get(key);
+        var field = document.getElementById(key);
+        if (field && value) field.value = value;
+      });
+    })();
+  </script>
   <script>
     // Track phone-call clicks as a DISTINCT event only — NOT the form-submit
     // conversion action (avoids phantom lead conversions on every phone tap).
