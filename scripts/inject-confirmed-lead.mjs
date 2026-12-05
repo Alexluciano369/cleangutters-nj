@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const file = new URL('index.html', root);
@@ -34,6 +34,50 @@ const client = `(function () {
   var ENDPOINT = 'https://kwswimlnfpflatpyycic.supabase.co/functions/v1/submit-estimate';
   var FAILURE = 'We could not confirm your request. Your details are still filled in. Please try again or call (856) 874-6640.';
   var TEST = new URLSearchParams(location.search).has('test');
+  // Ad tracking (added): after the Supabase submit succeeds, one fire-and-forget
+  // Netlify Forms POST. No API key. Errors never delay or change the thank-you.
+  var TRACK_KEYS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  function trackingParam(key) {
+    var value = '';
+    try { value = new URLSearchParams(location.search).get(key) || ''; } catch (_) {}
+    try { if (value) sessionStorage.setItem('cg_nj_' + key, value); else value = sessionStorage.getItem('cg_nj_' + key) || ''; } catch (_) {}
+    return value;
+  }
+  function captureTracking() {
+    var seen = false;
+    TRACK_KEYS.forEach(function (key) {
+      var fromUrl = '';
+      try { fromUrl = new URLSearchParams(location.search).get(key) || ''; } catch (_) {}
+      if (fromUrl) seen = true;
+      trackingParam(key);
+    });
+    try {
+      if (seen || !sessionStorage.getItem('cg_nj_landing_url')) sessionStorage.setItem('cg_nj_landing_url', location.href);
+    } catch (_) {}
+  }
+  function sendTracking(payload, data) {
+    try {
+      if (!window.fetch) return;
+      var fields = {
+        'form-name': 'nj-lead-tracking',
+        name: payload.name || '',
+        phone: payload.phone || '',
+        email: String((data && data.email) || ''),
+        address: String((data && data.address) || ''),
+        service: payload.service || '',
+        message: String((data && data.message) || ''),
+        landingPage: String((data && data.landingPage) || ''),
+        page_url: payload.page_url || '',
+        landing_url: '',
+        test_label: TEST ? '[TEST]' : ''
+      };
+      TRACK_KEYS.forEach(function (key) { fields[key] = trackingParam(key) || String((data && data[key]) || ''); });
+      try { fields.landing_url = sessionStorage.getItem('cg_nj_landing_url') || ''; } catch (_) {}
+      if (!fields.landing_url) fields.landing_url = location.href;
+      fetch('/', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(fields).toString(), keepalive:true}).catch(function () {});
+    } catch (_) { /* The ad-tracking notice must never affect the visitor or the main submit. */ }
+  }
+  captureTracking();
   function status(form, text) {
     var node = form.querySelector('.status, [data-estimate-status]') || form.querySelector('#formError');
     if (!node) { node = document.createElement('p'); node.setAttribute('data-estimate-status', ''); node.setAttribute('role', 'alert'); node.setAttribute('aria-live', 'polite'); form.appendChild(node); }
@@ -80,6 +124,7 @@ const client = `(function () {
         else { status(form, 'Request received. Alex will call you personally.'); var node = form.querySelector('.status, [data-estimate-status]'); if (node) node.style.color = '#047857'; }
         button.textContent = 'Request Sent';
         track(form);
+        sendTracking(payload, data);
       } catch (_) {
         status(form, FAILURE); button.disabled = false; button.textContent = original;
       } finally {
@@ -120,6 +165,33 @@ for (const path of ['gutter-cleaning/index.html', 'gutter-installation/index.htm
   const html = await readFile(new URL(path, root), 'utf8');
   if (!html.includes('data-lead-form')) throw new Error('Service form missing in ' + path);
   planned.set(path, attach(html));
+}
+// Static form so Netlify's deploy-time parser registers nj-lead-tracking. Same fields on every page.
+const trackingForm = '<form name="nj-lead-tracking" method="POST" action="/" data-netlify="true" netlify-honeypot="bot-field" hidden style="display:none"><input type="hidden" name="form-name" value="nj-lead-tracking"><input name="bot-field"><input name="name"><input name="phone"><input name="email"><input name="address"><input name="service"><input name="message"><input name="landingPage"><input name="gclid"><input name="gbraid"><input name="wbraid"><input name="utm_source"><input name="utm_medium"><input name="utm_campaign"><input name="utm_term"><input name="utm_content"><input name="landing_url"><input name="page_url"><input name="test_label"></form>';
+function injectTrackingForm(html, path) {
+  if (!/id=["']leadForm["']/.test(html)) return html;
+  if (html.includes('name="nj-lead-tracking"')) return html;
+  if (!html.includes('</body>')) throw new Error('Missing body close for tracking form in ' + path);
+  return html.replace('</body>', trackingForm + '\n</body>');
+}
+async function listHtml(dir, prefix = '') {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+    const rel = prefix ? prefix + '/' + entry.name : entry.name;
+    if (entry.isDirectory()) out.push(...await listHtml(new URL(entry.name + '/', dir), rel));
+    else if (entry.name.endsWith('.html') && !entry.name.includes('.backup')) out.push(rel);
+  }
+  return out;
+}
+for (const rel of await listHtml(root)) {
+  if (planned.has(rel)) {
+    planned.set(rel, injectTrackingForm(planned.get(rel), rel));
+    continue;
+  }
+  const html = await readFile(new URL(rel, root), 'utf8');
+  if (!/id=["']leadForm["']/.test(html)) continue;
+  planned.set(rel, injectTrackingForm(html, rel));
 }
 // Parse generated JavaScript before writing any generated output.
 new Function(client);
