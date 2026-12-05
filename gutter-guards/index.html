@@ -385,6 +385,21 @@
         var field = document.getElementById(key);
         if (field && value) field.value = value;
       });
+      var sticky = document.querySelector('.sticky-call');
+      var card = document.getElementById('lead-form');
+      if (!sticky || !card) return;
+      function syncSticky() {
+        if (window.innerWidth >= 680) {
+          sticky.style.removeProperty('visibility');
+          return;
+        }
+        var rect = card.getBoundingClientRect();
+        var overlap = rect.bottom > window.innerHeight - 64 && rect.top < window.innerHeight - 8;
+        sticky.style.visibility = overlap ? 'hidden' : '';
+      }
+      syncSticky();
+      window.addEventListener('scroll', syncSticky, { passive: true });
+      window.addEventListener('resize', syncSticky);
     })();
   </script>
   <script>
