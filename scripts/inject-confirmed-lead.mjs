@@ -44,7 +44,10 @@ const client = `(function () {
     try {
       window.gtag('event', 'conversion', {send_to:'AW-18146670851/HZx0COTCwqocEIPygM1D', value:150, currency:'USD'});
       if (form.id === 'leadForm') window.gtag('event', 'ads_conversion_Submit_lead_form_1');
-      window.gtag('event', 'qualify_lead', {territory:'new_jersey', service:form.dataset.service || 'gutter-protection', lead_stage:'confirmed_form_submit'});
+      var serviceInput = form.elements && form.elements.service;
+      var service = String((serviceInput && serviceInput.value) || form.dataset.service || 'gutter-protection');
+      var formName = form.getAttribute('name') || form.dataset.source || form.id || 'estimate-form';
+      window.gtag('event', 'generate_lead', {value:1760, currency:'USD', form_name:formName, service:service, page_location:location.href});
     } catch (_) { /* Tracking must never turn an accepted inquiry into failure. */ }
   }
   document.querySelectorAll('form#leadForm, form[data-lead-form]').forEach(function (form) {
