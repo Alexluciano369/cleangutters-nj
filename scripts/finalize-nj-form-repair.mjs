@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const version = '20261104-formfix';
-const pages = ['index.html', 'gutters-v2.html', 'cherry-hill-gutter-guards.html', 'gutter-guard-installation-near-cherry-hill/index.html', 'gutter-cleaning/index.html', 'gutter-installation/index.html', 'gutter-repair/index.html'];
+const pages = ['index.html', 'gutters-v2.html', 'cherry-hill-gutter-guards.html', 'gutter-guard-installation-near-cherry-hill/index.html', 'gutter-cleaning/index.html', 'gutter-installation/index.html', 'gutter-repair/index.html', 'gutter-guards/index.html'];
 const serviceJs = await readFile(new URL('service-page.js', root), 'utf8');
 if (serviceJs.includes('formsubmit.co') || serviceJs.includes("querySelectorAll('[data-lead-form]')")) throw new Error('Legacy service form handler remains; abort publish');
 const client = await readFile(new URL('estimate-form.js', root), 'utf8');
