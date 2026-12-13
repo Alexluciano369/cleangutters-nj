@@ -78,6 +78,12 @@ const client = `(function () {
     } catch (_) { /* The ad-tracking notice must never affect the visitor or the main submit. */ }
   }
   captureTracking();
+  // The lead email shows page_url, so carry the ad click ID in it (the email has no GCLID line).
+  function pageUrlWithClickIds() {
+    var url = location.origin + location.pathname, parts = [];
+    ['gclid', 'gbraid', 'wbraid'].forEach(function (key) { var v = trackingParam(key); if (v) parts.push(key + '=' + encodeURIComponent(v)); });
+    return parts.length ? url + '?' + parts.join('&') : url;
+  }
   function status(form, text) {
     var node = form.querySelector('.status, [data-estimate-status]') || form.querySelector('#formError');
     if (!node) { node = document.createElement('p'); node.setAttribute('data-estimate-status', ''); node.setAttribute('role', 'alert'); node.setAttribute('aria-live', 'polite'); form.appendChild(node); }
@@ -105,10 +111,10 @@ const client = `(function () {
       var name = (data.name || '').trim(), phone = (data.phone || '').trim();
       if (!name || !phone) { status(form, 'Please enter your name and phone number.'); return; }
       if (!form._leadKey) form._leadKey = 'lead-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
-      var payload = {idempotency_key:form._leadKey, name:name, phone:phone, service:String(data.service || form.dataset.service || ''), page_url:location.origin + location.pathname, source:TEST ? 'ryze-delivery-test-not-a-customer' : form.dataset.source || form.id || 'estimate-form'};
+      var payload = {idempotency_key:form._leadKey, name:name, phone:phone, service:String(data.service || form.dataset.service || ''), page_url:pageUrlWithClickIds(), source:TEST ? 'ryze-delivery-test-not-a-customer' : form.dataset.source || form.id || 'estimate-form'};
       function optionalText(value) { return String(value || '').trim(); }
       function queryValue(key) { try { return new URLSearchParams(location.search).get(key) || ''; } catch (_) { return ''; } }
-      var extras = {zip:optionalText(data.zip), stories:optionalText(data.stories), gclid:optionalText(data.gclid || queryValue('gclid')), gbraid:optionalText(data.gbraid || queryValue('gbraid')), wbraid:optionalText(data.wbraid || queryValue('wbraid'))};
+      var extras = {zip:optionalText(data.zip), stories:optionalText(data.stories), gclid:optionalText(data.gclid || queryValue('gclid') || trackingParam('gclid')), gbraid:optionalText(data.gbraid || queryValue('gbraid') || trackingParam('gbraid')), wbraid:optionalText(data.wbraid || queryValue('wbraid') || trackingParam('wbraid'))};
       Object.keys(extras).forEach(function (key) { if (extras[key]) payload[key] = extras[key]; });
       var original = button.textContent;
       form.dataset.sending = 'true'; button.disabled = true; button.textContent = 'Sending...'; status(form, '');
