@@ -39,6 +39,37 @@
   status = 301
   force = true
 
+# Retired page versions (old facts and street address) go to the current gutter guard page
+[[redirects]]
+  from = "/gutters-v2"
+  to = "/gutter-guards/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/gutters-v2.html"
+  to = "/gutter-guards/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/gutters-v2.backup-20260613.html"
+  to = "/gutter-guards/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/index.html.backup-20260822"
+  to = "/gutter-guards/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/index.html.broken-20260614"
+  to = "/gutter-guards/"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/gutter-guard-installation-cherry-hill-nj"
   to = "https://cleangutterslighting.com/locations/cherry-hill-nj/gutter-guards/"
